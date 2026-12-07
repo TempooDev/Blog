@@ -19,7 +19,12 @@ const AUTHOR = {
     ],
 };
 
-export function getPersonJsonLd(site: URL) {
+const HOME_JOB_TITLE: Record<Lang, string> = {
+    en: "AI and technology consultant",
+    es: "Consultor de IA y tecnología",
+};
+
+export function getPersonJsonLd(site: URL, lang: Lang) {
     return [
         {
             "@context": "https://schema.org",
@@ -31,6 +36,7 @@ export function getPersonJsonLd(site: URL) {
         {
             "@context": "https://schema.org",
             ...AUTHOR,
+            jobTitle: HOME_JOB_TITLE[lang],
             url: site.href,
             image: new URL(DEFAULT_IMAGE, site).href,
         },

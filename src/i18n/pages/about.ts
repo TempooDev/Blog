@@ -2,7 +2,7 @@
 export const aboutI18n = {
     en: {
         title: "About | Antonio Bermúdez",
-        description: "Software engineer in Málaga working with .NET, Angular and Azure: event-driven systems, legacy migrations and enterprise applications.",
+        description: "Software engineer and AI consultant. I've worked across languages, clouds and architectures: event-driven systems, legacy migrations and enterprise apps.",
         heroTitle: "About me",
         backgroundTitle: "Background",
         p1: "I am a Computer Engineer from the University of Málaga and work as a developer at Convotis, mostly with .NET Core and functional analysis. My day to day is building and maintaining enterprise applications, proposing improvements and migrating functions to Azure.",
@@ -17,7 +17,7 @@ export const aboutI18n = {
     },
     es: {
         title: "Sobre mí | Antonio Bermúdez",
-        description: "Ingeniero de software en Málaga. Trabajo con .NET, Angular y Azure en aplicaciones empresariales, sistemas orientados a eventos y migraciones.",
+        description: "Ingeniero de software y consultor de IA en Málaga. Distintos lenguajes, clouds y arquitecturas: sistemas orientados a eventos, migraciones y apps empresariales.",
         heroTitle: "Sobre mí",
         backgroundTitle: "Trayectoria",
         p1: "Soy Ingeniero Informático por la Universidad de Málaga y trabajo como desarrollador en Convotis, sobre todo con .NET Core y análisis funcional. Mi día a día es desarrollar y mantener aplicaciones empresariales, proponer mejoras y migrar funciones a Azure.",

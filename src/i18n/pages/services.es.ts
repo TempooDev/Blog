@@ -294,7 +294,7 @@ export const servicesEs: ServicesContent = {
             serviceName: "Consultoría tecnológica",
             title: "Consultoría tecnológica para startups y pymes: CTO as a service y MVP",
             description:
-                "Consultor tecnológico para startups y pymes: arquitectura, desarrollo de software a medida, MVP y CTO as a service en remoto. Experiencia en .NET y Azure.",
+                "Consultor tecnológico para startups y pymes: arquitectura, software a medida, MVP y CTO as a service en remoto, con el stack que ya uses.",
             h1: "Consultoría tecnológica y CTO as a service",
             intro: [
                 "Hay decisiones técnicas que condicionan un producto durante años y que a menudo se toman sin nadie con experiencia en la sala. Te ayudo a tomarlas bien, y también a construir lo que haga falta, en remoto y con la dedicación que tenga sentido para tu empresa.",

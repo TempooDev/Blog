@@ -1,8 +1,8 @@
 
 export const homeI18n = {
     en: {
-        title: "Antonio Bermúdez · Software Engineer (.NET, Azure)",
-        description: "I am a Computer Engineer specializing in enterprise Cloud solutions. Based in Málaga, Spain.",
+        title: "Antonio Bermúdez · AI and technology consulting",
+        description: "AI and technology consultant for SMEs and startups: AI integration, automation and software architecture, in whatever stack you use. Remote across Europe.",
         heroTitle: "Hello, my name is Antonio Bermúdez",
         heroTagline: "I am a Computer Engineer specializing in enterprise Cloud solutions. Based in Málaga, Spain.",
         roles: {
@@ -43,8 +43,8 @@ export const homeI18n = {
         viewProject: "View project",
     },
     es: {
-        title: "Antonio Bermúdez · Ingeniero de software (.NET, Azure)",
-        description: "Soy Ingeniero Informático especializado en soluciones Cloud empresariales. Basado en Málaga, España.",
+        title: "Antonio Bermúdez · Consultoría de IA y tecnología",
+        description: "Consultor de IA y tecnología para pymes y startups: integración de IA, automatización y arquitectura de software, con el stack que ya uses. En remoto.",
         heroTitle: "Hola, soy Antonio Bermúdez",
         heroTagline: "Soy Ingeniero Informático especializado en soluciones Cloud empresariales. Basado en Málaga, España.",
         roles: {

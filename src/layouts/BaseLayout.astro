@@ -31,7 +31,7 @@ const isHome = Astro.url.pathname === `/${lang}/`;
 const jsonLd = pageJsonLd ?? (entry
   ? getEntryJsonLd(entry, canonicalURL, lang, new URL(image ?? DEFAULT_IMAGE, Astro.site).href)
   : isHome
-    ? getPersonJsonLd(Astro.site!)
+    ? getPersonJsonLd(Astro.site!, lang)
     : []);
 // hreflang only makes sense when the page actually has another language version.
 // Service pages always declare it: the English-only GDPR page keeps en + x-default.
