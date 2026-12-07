@@ -289,9 +289,9 @@ export const servicesEn: ServicesContent = {
 
         "technical-consulting": {
             serviceName: "Fractional CTO and technical consulting",
-            title: "Fractional CTO & MVP development for startups | .NET consulting",
+            title: "Fractional CTO & MVP development for startups and SMEs",
             description:
-                "Fractional CTO for startups and SMEs: architecture, MVP development, .NET consulting and legacy application modernization. Remote across Europe.",
+                "Fractional CTO for startups and SMEs: architecture, MVP development, tech consulting and legacy modernization in any stack. Remote across Europe.",
             h1: "Fractional CTO and technical consulting",
             intro: [
                 "Some technical decisions shape a product for years, and they often get made with nobody experienced in the room. I help you make them well and build whatever is needed, remotely and with the level of commitment that makes sense for your company.",

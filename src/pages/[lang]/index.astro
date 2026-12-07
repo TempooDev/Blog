@@ -31,9 +31,9 @@ const years = [...new Set(mapStations.map((s) => s.year).filter(Boolean))].sort(
       <p class="kicker">
         {t.network} · {t.fixedLines} · {stations.length} {t.stations}
       </p>
-      <h1>{t.headline}</h1>
+      <h1>{t.servicesLine}.</h1>
       <p class="sub">
-        {t.servicesLine}.{" "}
+        {t.headline}{" "}
         <a
           href={servicesHref}
           data-tempoo-goal="ver_servicio"
