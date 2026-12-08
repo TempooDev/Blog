@@ -385,3 +385,37 @@ func TestDashboardCSP(t *testing.T) {
 		t.Error("inline handlers and style attributes are blocked by the CSP")
 	}
 }
+
+func TestParseBrevoEvents(t *testing.T) {
+	one, err := parseBrevoEvents([]byte(`{"event":"unsubscribed","email":"Ana@Example.com","id":1}`))
+	if err != nil || len(one) != 1 || one[0].Event != "unsubscribed" || one[0].Email != "Ana@Example.com" {
+		t.Fatalf("single event: %v %+v", err, one)
+	}
+	many, err := parseBrevoEvents([]byte(` [{"event":"spam","email":"a@b.co"},{"event":"delivered","email":"c@d.co"}]`))
+	if err != nil || len(many) != 2 || many[1].Event != "delivered" {
+		t.Fatalf("list of events: %v %+v", err, many)
+	}
+	if !brevoRemovalEvents["hard_bounce"] || brevoRemovalEvents["delivered"] {
+		t.Error("wrong removal events")
+	}
+}
+
+func TestBrevoWebhookAuthorized(t *testing.T) {
+	t.Setenv("BREVO_WEBHOOK_SECRET", "")
+	r := httptest.NewRequest(http.MethodPost, "/newsletter/brevo-webhook?secret=", nil)
+	if brevoWebhookAuthorized(r) {
+		t.Error("must refuse when no secret is configured")
+	}
+	t.Setenv("BREVO_WEBHOOK_SECRET", "s3cret")
+	if !brevoWebhookAuthorized(httptest.NewRequest(http.MethodPost, "/x?secret=s3cret", nil)) {
+		t.Error("query secret should pass")
+	}
+	r = httptest.NewRequest(http.MethodPost, "/x", nil)
+	r.Header.Set("Authorization", "Bearer s3cret")
+	if !brevoWebhookAuthorized(r) {
+		t.Error("bearer secret should pass")
+	}
+	if brevoWebhookAuthorized(httptest.NewRequest(http.MethodPost, "/x?secret=nope", nil)) {
+		t.Error("wrong secret must fail")
+	}
+}

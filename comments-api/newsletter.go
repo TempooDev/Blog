@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -450,4 +453,90 @@ func (l *rateLimiter) Prune() {
 
 func unsubscribeURL(token string) string {
 	return apiURL() + "/newsletter/unsubscribe?token=" + url.QueryEscape(token)
+}
+
+// brevoEvent is the part of a Brevo transactional webhook payload this service uses.
+type brevoEvent struct {
+	Event string `json:"event"`
+	Email string `json:"email"`
+}
+
+// brevoRemovalEvents are the Brevo events after which an address must stop getting the newsletter.
+// Brevo already blocks the address on its side; deleting it here keeps no copy of it either.
+var brevoRemovalEvents = map[string]bool{
+	"unsubscribed":  true,
+	"spam":          true,
+	"hard_bounce":   true,
+	"blocked":       true,
+	"invalid_email": true,
+}
+
+// brevoWebhookAuthorized checks the shared secret in BREVO_WEBHOOK_SECRET, sent either as
+// "Authorization: Bearer <secret>" or as ?secret=<secret> in the webhook URL.
+func brevoWebhookAuthorized(r *http.Request) bool {
+	secret := os.Getenv("BREVO_WEBHOOK_SECRET")
+	if secret == "" {
+		return false
+	}
+	got := r.URL.Query().Get("secret")
+	if auth := r.Header.Get("Authorization"); strings.HasPrefix(auth, "Bearer ") {
+		got = strings.TrimPrefix(auth, "Bearer ")
+	}
+	return subtle.ConstantTimeCompare([]byte(got), []byte(secret)) == 1
+}
+
+// POST /newsletter/brevo-webhook deletes a subscriber when Brevo reports an unsubscribe,
+// spam complaint, hard bounce or block for their address. Brevo may send one event or a list.
+func handleBrevoWebhook(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !brevoWebhookAuthorized(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+	if err != nil {
+		http.Error(w, "Invalid body", http.StatusBadRequest)
+		return
+	}
+	events, err := parseBrevoEvents(body)
+	if err != nil {
+		http.Error(w, "Invalid body", http.StatusBadRequest)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for _, e := range events {
+		if !brevoRemovalEvents[e.Event] {
+			continue
+		}
+		email := strings.ToLower(strings.TrimSpace(e.Email))
+		if email == "" {
+			continue
+		}
+		res, err := subscribers.DeleteOne(ctx, bson.M{"email": email})
+		if err != nil {
+			http.Error(w, "Internal error", http.StatusInternalServerError)
+			return
+		}
+		if res.DeletedCount > 0 {
+			log.Printf("Newsletter: subscriber removed after Brevo event %q\n", e.Event)
+		}
+	}
+	w.WriteHeader(http.StatusOK)
+}
+
+func parseBrevoEvents(body []byte) ([]brevoEvent, error) {
+	body = bytes.TrimSpace(body)
+	if len(body) > 0 && body[0] == '[' {
+		var list []brevoEvent
+		err := json.Unmarshal(body, &list)
+		return list, err
+	}
+	var one brevoEvent
+	err := json.Unmarshal(body, &one)
+	return []brevoEvent{one}, err
 }
