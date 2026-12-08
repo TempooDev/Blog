@@ -75,6 +75,7 @@ func main() {
 	http.HandleFunc("/newsletter/subscribe", handleSubscribe)
 	http.HandleFunc("/newsletter/confirm", handleConfirm)
 	http.HandleFunc("/newsletter/unsubscribe", handleUnsubscribe)
+	http.HandleFunc("/newsletter/brevo-webhook", handleBrevoWebhook)
 
 	// Admin Routes
 	http.HandleFunc("/dashboard", authMiddleware(handleDashboard))

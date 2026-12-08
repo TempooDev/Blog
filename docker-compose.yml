@@ -17,6 +17,7 @@ services:
       - SMTP_PORT=${SMTP_PORT:-587}
       - SMTP_USER=${SMTP_USER:-}
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - BREVO_WEBHOOK_SECRET=${BREVO_WEBHOOK_SECRET:-}
       - NEWSLETTER_FROM=${NEWSLETTER_FROM:-}
       # Public URL of this API (confirmation and unsubscribe links) and of the blog
       - PUBLIC_API_URL=${PUBLIC_API_URL:-}

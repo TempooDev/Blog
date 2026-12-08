@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -28,7 +31,6 @@ const consentVersion = "2026-10"
 
 const (
 	confirmTTL          = 7 * 24 * time.Hour
-	unsubscribedTTL     = 30 * 24 * time.Hour
 	confirmResendWindow = 10 * time.Minute
 )
 
@@ -277,8 +279,22 @@ func handleUnsubscribe(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	var sub Subscriber
-	if token == "" || subscribers.FindOne(ctx, bson.M{"unsubscribeToken": token}).Decode(&sub) != nil {
+	if token == "" {
 		http.Redirect(w, r, newsletterStatusURL("en", "invalid"), http.StatusSeeOther)
+		return
+	}
+	err := subscribers.FindOne(ctx, bson.M{"unsubscribeToken": token}).Decode(&sub)
+	if err == mongo.ErrNoDocuments {
+		// Unsubscribing deletes the address, so an unknown token is an address that is already gone.
+		if r.Method == http.MethodPost && r.FormValue("List-Unsubscribe") == "One-Click" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		http.Redirect(w, r, newsletterStatusURL("en", "unsubscribed"), http.StatusSeeOther)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Internal error", http.StatusInternalServerError)
 		return
 	}
 
@@ -287,15 +303,10 @@ func handleUnsubscribe(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		renderUnsubscribePage(w, sub.Lang, unsubscribeURL(token))
 	case http.MethodPost:
-		if sub.Status != "unsubscribed" {
-			_, err := subscribers.UpdateByID(ctx, sub.ID, bson.M{
-				"$set":   bson.M{"status": "unsubscribed", "unsubscribedAt": time.Now()},
-				"$unset": bson.M{"confirmTokenHash": ""},
-			})
-			if err != nil {
-				http.Error(w, "Internal error", http.StatusInternalServerError)
-				return
-			}
+		// No address is kept after unsubscribing: the row is deleted right away.
+		if _, err := subscribers.DeleteOne(ctx, bson.M{"_id": sub.ID}); err != nil {
+			http.Error(w, "Internal error", http.StatusInternalServerError)
+			return
 		}
 		// One-click requests from mail clients only need a 2xx.
 		if r.FormValue("List-Unsubscribe") == "One-Click" {
@@ -349,10 +360,8 @@ func cleanupSubscribers() error {
 	if err != nil {
 		return err
 	}
-	gone, err := subscribers.DeleteMany(ctx, bson.M{
-		"status":         "unsubscribed",
-		"unsubscribedAt": bson.M{"$lt": time.Now().Add(-unsubscribedTTL)},
-	})
+	// Unsubscribing deletes the row now; this removes rows left from before that change.
+	gone, err := subscribers.DeleteMany(ctx, bson.M{"status": "unsubscribed"})
 	if err != nil {
 		return err
 	}
@@ -444,4 +453,90 @@ func (l *rateLimiter) Prune() {
 
 func unsubscribeURL(token string) string {
 	return apiURL() + "/newsletter/unsubscribe?token=" + url.QueryEscape(token)
+}
+
+// brevoEvent is the part of a Brevo transactional webhook payload this service uses.
+type brevoEvent struct {
+	Event string `json:"event"`
+	Email string `json:"email"`
+}
+
+// brevoRemovalEvents are the Brevo events after which an address must stop getting the newsletter.
+// Brevo already blocks the address on its side; deleting it here keeps no copy of it either.
+var brevoRemovalEvents = map[string]bool{
+	"unsubscribed":  true,
+	"spam":          true,
+	"hard_bounce":   true,
+	"blocked":       true,
+	"invalid_email": true,
+}
+
+// brevoWebhookAuthorized checks the shared secret in BREVO_WEBHOOK_SECRET, sent either as
+// "Authorization: Bearer <secret>" or as ?secret=<secret> in the webhook URL.
+func brevoWebhookAuthorized(r *http.Request) bool {
+	secret := os.Getenv("BREVO_WEBHOOK_SECRET")
+	if secret == "" {
+		return false
+	}
+	got := r.URL.Query().Get("secret")
+	if auth := r.Header.Get("Authorization"); strings.HasPrefix(auth, "Bearer ") {
+		got = strings.TrimPrefix(auth, "Bearer ")
+	}
+	return subtle.ConstantTimeCompare([]byte(got), []byte(secret)) == 1
+}
+
+// POST /newsletter/brevo-webhook deletes a subscriber when Brevo reports an unsubscribe,
+// spam complaint, hard bounce or block for their address. Brevo may send one event or a list.
+func handleBrevoWebhook(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !brevoWebhookAuthorized(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+	if err != nil {
+		http.Error(w, "Invalid body", http.StatusBadRequest)
+		return
+	}
+	events, err := parseBrevoEvents(body)
+	if err != nil {
+		http.Error(w, "Invalid body", http.StatusBadRequest)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for _, e := range events {
+		if !brevoRemovalEvents[e.Event] {
+			continue
+		}
+		email := strings.ToLower(strings.TrimSpace(e.Email))
+		if email == "" {
+			continue
+		}
+		res, err := subscribers.DeleteOne(ctx, bson.M{"email": email})
+		if err != nil {
+			http.Error(w, "Internal error", http.StatusInternalServerError)
+			return
+		}
+		if res.DeletedCount > 0 {
+			log.Printf("Newsletter: subscriber removed after Brevo event %q\n", e.Event)
+		}
+	}
+	w.WriteHeader(http.StatusOK)
+}
+
+func parseBrevoEvents(body []byte) ([]brevoEvent, error) {
+	body = bytes.TrimSpace(body)
+	if len(body) > 0 && body[0] == '[' {
+		var list []brevoEvent
+		err := json.Unmarshal(body, &list)
+		return list, err
+	}
+	var one brevoEvent
+	err := json.Unmarshal(body, &one)
+	return []brevoEvent{one}, err
 }
