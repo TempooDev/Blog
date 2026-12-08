@@ -28,7 +28,6 @@ const consentVersion = "2026-10"
 
 const (
 	confirmTTL          = 7 * 24 * time.Hour
-	unsubscribedTTL     = 30 * 24 * time.Hour
 	confirmResendWindow = 10 * time.Minute
 )
 
@@ -277,8 +276,22 @@ func handleUnsubscribe(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	var sub Subscriber
-	if token == "" || subscribers.FindOne(ctx, bson.M{"unsubscribeToken": token}).Decode(&sub) != nil {
+	if token == "" {
 		http.Redirect(w, r, newsletterStatusURL("en", "invalid"), http.StatusSeeOther)
+		return
+	}
+	err := subscribers.FindOne(ctx, bson.M{"unsubscribeToken": token}).Decode(&sub)
+	if err == mongo.ErrNoDocuments {
+		// Unsubscribing deletes the address, so an unknown token is an address that is already gone.
+		if r.Method == http.MethodPost && r.FormValue("List-Unsubscribe") == "One-Click" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		http.Redirect(w, r, newsletterStatusURL("en", "unsubscribed"), http.StatusSeeOther)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Internal error", http.StatusInternalServerError)
 		return
 	}
 
@@ -287,15 +300,10 @@ func handleUnsubscribe(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		renderUnsubscribePage(w, sub.Lang, unsubscribeURL(token))
 	case http.MethodPost:
-		if sub.Status != "unsubscribed" {
-			_, err := subscribers.UpdateByID(ctx, sub.ID, bson.M{
-				"$set":   bson.M{"status": "unsubscribed", "unsubscribedAt": time.Now()},
-				"$unset": bson.M{"confirmTokenHash": ""},
-			})
-			if err != nil {
-				http.Error(w, "Internal error", http.StatusInternalServerError)
-				return
-			}
+		// No address is kept after unsubscribing: the row is deleted right away.
+		if _, err := subscribers.DeleteOne(ctx, bson.M{"_id": sub.ID}); err != nil {
+			http.Error(w, "Internal error", http.StatusInternalServerError)
+			return
 		}
 		// One-click requests from mail clients only need a 2xx.
 		if r.FormValue("List-Unsubscribe") == "One-Click" {
@@ -349,10 +357,8 @@ func cleanupSubscribers() error {
 	if err != nil {
 		return err
 	}
-	gone, err := subscribers.DeleteMany(ctx, bson.M{
-		"status":         "unsubscribed",
-		"unsubscribedAt": bson.M{"$lt": time.Now().Add(-unsubscribedTTL)},
-	})
+	// Unsubscribing deletes the row now; this removes rows left from before that change.
+	gone, err := subscribers.DeleteMany(ctx, bson.M{"status": "unsubscribed"})
 	if err != nil {
 		return err
 	}
