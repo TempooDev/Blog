@@ -52,9 +52,22 @@ const workServiceLinks: Record<string, { label: string; href: string }> = {
     "en/blazorsignalstore": technicalConsulting.en,
     "es/booking": technicalConsulting.es,
     "en/booking": technicalConsulting.en,
+    "es/tempoo-analytics-codigo-abierto": technicalConsulting.es,
+    "en/tempoo-analytics-open-source": technicalConsulting.en,
 };
 
 export const getWorkServiceLink = (id: string) => workServiceLinks[id];
+
+const consultingLink = (lang: "es" | "en", question: string) => ({ question, ...technicalConsulting[lang] });
+
+const loadCapacity = {
+    es: consultingLink("es", "¿Necesitas saber cuánto aguanta tu sistema antes de que crezca?"),
+    en: consultingLink("en", "Need to know how much load your system can take before it grows?"),
+};
+const architectureReview = {
+    es: consultingLink("es", "¿Quieres una segunda opinión sobre la arquitectura de tu aplicación?"),
+    en: consultingLink("en", "Want a second opinion on your application's architecture?"),
+};
 
 /** Closing link of the articles that lead to a service, by collection id ("lang/slug"). */
 export const articleServiceLinks: Record<string, { question: string; label: string; href: string }> = {
@@ -78,4 +91,14 @@ export const articleServiceLinks: Record<string, { question: string; label: stri
         label: "See how I approach GDPR-compliant AI.",
         href: "/en/services/gdpr-compliant-ai/",
     },
+    "es/pruebas-estres-tempoo-analytics-homelab": loadCapacity.es,
+    "en/stress-testing-tempoo-analytics-homelab": loadCapacity.en,
+    "es/gestion-estado-blazor": architectureReview.es,
+    "en/blazor-state-management": architectureReview.en,
+    "es/state-container-blazor": architectureReview.es,
+    "en/blazor-state-container": architectureReview.en,
+    "es/fluxor-vs-blazorsignalstore": architectureReview.es,
+    "en/fluxor-vs-blazorsignalstore": architectureReview.en,
+    "es/arquitectura-vertical-slice": architectureReview.es,
+    "en/vertical-slice-architecture": architectureReview.en,
 };

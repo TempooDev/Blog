@@ -190,6 +190,7 @@ export const servicesEn: ServicesContent = {
                     body: [
                         "AI adds little if it lives in isolation. I connect it to what you already have through APIs, .NET applications and databases, with authentication, permissions and logging, like any other part of your software. My stack is .NET, Azure, Semantic Kernel and Go, along with model APIs and RAG.",
                         `<a href="/en/work/">My projects</a> show how I approach systems whose services talk asynchronously, such as the hotel booking one built with .NET Aspire and Azure Service Bus.`,
+                        `I try out local models on my own hardware: <a href="/en/blog/local-ai-my-home-lab/">my AI home lab</a> explains why I'm building it.`,
                     ],
                 },
                 {
