@@ -193,6 +193,7 @@ export const servicesEs: ServicesContent = {
                     title: "Stack habitual",
                     body: [
                         "Trabajo con .NET, Azure, Semantic Kernel, Go, APIs de modelos (LLM) y RAG. Si ya tienes un stack, me adapto a él siempre que tenga sentido; no hace falta rehacer nada para empezar.",
+                        `Los modelos en local los pruebo en mi propio equipo: en <a href="/es/blog/ia-en-local-mi-laboratorio/">mi laboratorio de IA</a> cuento por qué lo monto.`,
                     ],
                 },
                 {

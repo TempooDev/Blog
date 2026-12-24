@@ -8,6 +8,7 @@ import Icon from "@components/Common/Icon.astro";
 import Pill from "@components/Common/Pill.astro";
 import { render } from "astro:content";
 import { demoteHeadings } from "../../../utils/seo";
+import { getWorkServiceLink, similarQuestion } from "../../../i18n/pages/services";
 
 interface Props {
   entry: CollectionEntry<"work">;
@@ -30,6 +31,7 @@ import { workI18n } from "../../../i18n/pages/collections";
 const { entry } = Astro.props;
 const { Content } = await render(entry);
 const { lang } = Astro.params;
+const service = getWorkServiceLink(entry.id);
 const backLinkTitle = workI18n[lang as keyof typeof workI18n].backLinkTitle;
 ---
 
@@ -73,6 +75,20 @@ const backLinkTitle = workI18n[lang as keyof typeof workI18n].backLinkTitle;
             )
           }
           <div class="content" set:html={demoteHeadings(entry.rendered?.html || entry.body || "")} />
+          {
+            service && (
+              <p class="content">
+                {similarQuestion[lang as "es" | "en"]}{" "}
+                <a
+                  href={service.href}
+                  data-tempoo-goal="ver_servicio"
+                  data-tempoo-goal-pagina={Astro.url.pathname}
+                  data-tempoo-goal-destino={service.href}
+                  data-tempoo-goal-posicion="work"
+                >{service.label}</a>
+              </p>
+            )
+          }
         </div>
       </main>
     </div>
