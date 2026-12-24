@@ -190,13 +190,13 @@ export const servicesEn: ServicesContent = {
                     body: [
                         "AI adds little if it lives in isolation. I connect it to what you already have through APIs, .NET applications and databases, with authentication, permissions and logging, like any other part of your software. My stack is .NET, Azure, Semantic Kernel and Go, along with model APIs and RAG.",
                         `<a href="/en/work/">My projects</a> show how I approach systems whose services talk asynchronously, such as the hotel booking one built with .NET Aspire and Azure Service Bus.`,
-                        `I try out local models on my own hardware: <a href="/en/blog/local-ai-my-home-lab/">my AI home lab</a> explains why I'm building it.`,
                     ],
                 },
                 {
                     title: "Privacy and GDPR",
                     body: [
                         `We decide together which data reaches the model, where it's processed and which vendor to use, looking for EU hosting and sending only what's essential. The <a href="${GDPR}">GDPR-compliant AI page</a> goes into more detail, and if you're not sure yet what to do, <a href="/en/services/ai-consulting/">AI consulting</a> is the place to start. This is technical guidance, not legal advice.`,
+                        `I try out local models on my own hardware: <a href="/en/blog/local-ai-my-home-lab/">my AI home lab</a> explains why I'm building it.`,
                     ],
                 },
             ],
